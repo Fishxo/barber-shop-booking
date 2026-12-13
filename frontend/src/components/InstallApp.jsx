@@ -13,13 +13,14 @@ window.addEventListener('appinstalled', () => {
   window.dispatchEvent(new Event('install-offer'))
 })
 
-// iPhones and iPads never make that offer; the customer adds the app by hand.
+// Without the offer (always on iPhone and iPad) the customer adds the app by hand.
 const isApple = /iphone|ipad|ipod/i.test(navigator.userAgent)
 const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 
 export default function InstallApp({ className = '' }) {
   const { t } = useLanguage()
-  const [canPrompt, setCanPrompt] = useState(() => Boolean(offer))
+  // Only the setter is used: it redraws the button when the offer changes.
+  const [, setCanPrompt] = useState(() => Boolean(offer))
   const [showSteps, setShowSteps] = useState(false)
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function InstallApp({ className = '' }) {
     return () => window.removeEventListener('install-offer', update)
   }, [])
 
-  if (isInstalled() || (!canPrompt && !isApple)) return null
+  if (isInstalled()) return null
 
   const install = async (event) => {
     // Keeps the phone menu open so the iPhone steps can be read.
@@ -47,7 +48,13 @@ export default function InstallApp({ className = '' }) {
   return (
     <div className={className}>
       <button type="button" onClick={install} className="border border-[#c1a45b] px-4 py-2 text-[#d1b56d] hover:bg-[#c1a45b] hover:text-black"><span className="text-xs font-bold uppercase tracking-widest">{t('Install app')}</span></button>
-      {showSteps && <p className="mt-2 text-sm leading-6 text-neutral-300">{t('On iPhone or iPad: tap the Share button, then "Add to Home Screen".')}</p>}
+      {showSteps && (
+        <p className="mt-2 max-w-xs text-sm leading-6 text-neutral-300">
+          {isApple
+            ? t('On iPhone or iPad: tap the Share button, then "Add to Home Screen".')
+            : t('Open your browser menu (⋮), then tap "Install app" or "Add to Home screen". If you opened this link inside another app, open it in Chrome first.')}
+        </p>
+      )}
     </div>
   )
 }

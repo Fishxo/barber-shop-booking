@@ -1,5 +1,6 @@
 // Amharic text, keyed by the English text it replaces.
 export default {
+  'Open your browser menu (⋮), then tap "Install app" or "Add to Home screen". If you opened this link inside another app, open it in Chrome first.': 'የአሳሽዎን ምናሌ (⋮) ይክፈቱ፣ ከዚያ "Install app" ወይም "Add to Home screen" ይንኩ። ሊንኩን በሌላ መተግበሪያ ውስጥ ከከፈቱት መጀመሪያ በ Chrome ይክፈቱት።',
   'Install app': 'መተግበሪያውን ይጫኑ',
   'On iPhone or iPad: tap the Share button, then "Add to Home Screen".': 'በ iPhone ወይም iPad ላይ፦ የማጋሪያ (Share) ቁልፉን ይንኩ፣ ከዚያ "Add to Home Screen" ይምረጡ።',
   'Mark completed': 'ተጠናቋል',

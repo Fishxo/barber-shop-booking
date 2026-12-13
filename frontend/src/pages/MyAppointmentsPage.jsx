@@ -71,7 +71,7 @@ export default function MyAppointmentsPage() {
           {upcoming.map((item) => (
             <article key={item.id}>
               <QueueStatus appointment={item} />
-              <p className="border border-black/10 bg-white p-4 text-sm"><strong>{t(item.service_name)}</strong> · {t('{date} at {time}', { date: item.appointment_date, time: item.start_time.slice(0, 5) })} · <span className="font-mono">{item.booking_reference}</span></p>
+              <p className="border border-black/10 bg-white p-4 text-sm"><strong>{t(item.service_name)}</strong> · {item.barber_name} · {t('{date} at {time}', { date: item.appointment_date, time: item.start_time.slice(0, 5) })} · <span className="font-mono">{item.booking_reference}</span></p>
             </article>
           ))}
         </div>
@@ -80,7 +80,7 @@ export default function MyAppointmentsPage() {
             <h2 className="mt-12 font-serif text-2xl">{t('History')}</h2>
             <ul className="mt-4 divide-y divide-black/5 border border-black/10 bg-white text-sm">
               {past.map((item) => (
-                <li key={item.id} className="flex justify-between gap-3 p-4"><span><strong>{t(item.service_name)}</strong> · {t('{date} at {time}', { date: item.appointment_date, time: item.start_time.slice(0, 5) })}</span><span className="text-xs font-bold">{t(item.status)}</span></li>
+                <li key={item.id} className="flex justify-between gap-3 p-4"><span><strong>{t(item.service_name)}</strong> · {item.barber_name} · {t('{date} at {time}', { date: item.appointment_date, time: item.start_time.slice(0, 5) })}</span><span className="text-xs font-bold">{t(item.status)}</span></li>
               ))}
             </ul>
           </>

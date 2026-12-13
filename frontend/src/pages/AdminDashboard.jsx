@@ -6,6 +6,7 @@ import { today } from '../utils/date'
 import Availability from '../components/Availability'
 import ResetHistory from '../components/ResetHistory'
 import Services from '../components/Services'
+import Barbers from '../components/Barbers'
 
 const statuses = ['PENDING', 'APPROVED', 'REJECTED', 'COMPLETED', 'CANCELLED']
 
@@ -111,7 +112,7 @@ export default function AdminDashboard() {
   return (
     <section className="mx-auto min-h-[70vh] max-w-7xl px-5 py-10 lg:px-8">
       <div className="flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.22em] text-[#9b7f42]">{t('Administration')}</p><h1 className="mt-2 font-serif text-4xl">{t('Dashboard')}</h1></div><button onClick={logout} className="border border-black/15 px-4 py-2 text-xs font-bold uppercase tracking-widest">{t('Log out')}</button></div>
-      <div className="mt-8 flex gap-2 overflow-x-auto border-b border-black/10">{['requests', 'queue', 'overview', 'appointments', 'services', 'availability'].map((item) => <button key={item} onClick={() => setTab(item)} className={`whitespace-nowrap px-4 py-3 text-sm font-bold capitalize ${tab === item ? 'border-b-2 border-black' : 'text-neutral-500'}`}>{t(item)}{item === 'requests' && requests.length > 0 && <span className="ml-2 rounded-full bg-[#b59a5b] px-2 py-0.5 text-xs text-black">{requests.length}</span>}</button>)}</div>
+      <div className="mt-8 flex gap-2 overflow-x-auto border-b border-black/10">{['requests', 'queue', 'overview', 'appointments', 'barbers', 'services', 'availability'].map((item) => <button key={item} onClick={() => setTab(item)} className={`whitespace-nowrap px-4 py-3 text-sm font-bold capitalize ${tab === item ? 'border-b-2 border-black' : 'text-neutral-500'}`}>{t(item)}{item === 'requests' && requests.length > 0 && <span className="ml-2 rounded-full bg-[#b59a5b] px-2 py-0.5 text-xs text-black">{requests.length}</span>}</button>)}</div>
       {error && <p className="mt-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{t(error)}</p>}
 
       {tab === 'requests' && (
@@ -132,7 +133,7 @@ export default function AdminDashboard() {
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#171717] font-serif text-xl text-white">{item.queue_number}</span>
               <div className="grow">
                 <h2 className="font-serif text-2xl">{item.customer_name}</h2>
-                <p className="mt-1 text-sm text-neutral-600">{t(item.service_name)} · {t('{date} at {time}', { date: item.appointment_date, time: item.start_time.slice(0, 5) })}</p>
+                <p className="mt-1 text-sm text-neutral-600">{item.barber_name} · {t(item.service_name)} · {t('{date} at {time}', { date: item.appointment_date, time: item.start_time.slice(0, 5) })}</p>
                 <a href={`tel:${item.customer_phone}`} className="text-sm underline">{item.customer_phone}</a>
               </div>
               <div className="flex gap-2">
@@ -147,20 +148,26 @@ export default function AdminDashboard() {
       {tab === 'queue' && (
         <div className="mt-6">
           <label className="text-sm font-bold">{t('Day')} <input type="date" value={queueDate} onChange={(event) => setQueueDate(event.target.value)} className="ml-2 border border-black/15 bg-white px-3 py-2" /></label>
-          <ol className="mt-4 space-y-3">
-            {queue.length === 0 && <li className="border border-black/10 bg-white p-8 text-center text-sm text-neutral-500">{t('No one is waiting on this day.')}</li>}
-            {queue.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center gap-4 border border-black/10 bg-white p-5">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#171717] font-serif text-xl text-white">{item.queue_number}</span>
-                <div className="grow">
-                  <p className="font-serif text-xl">{item.customer_name}</p>
-                  <p className="text-sm text-neutral-600">{item.start_time.slice(0, 5)} · {t(item.service_name)}</p>
-                </div>
-                <button onClick={() => updateStatus(item.id, 'COMPLETED')} className="bg-black px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-white">{t('Done')}</button>
-                <button onClick={() => updateStatus(item.id, 'CANCELLED')} className="border border-black/15 px-5 py-2.5 text-xs font-bold uppercase tracking-widest">{t('Cancel')}</button>
-              </li>
-            ))}
-          </ol>
+          {queue.length === 0 && <p className="mt-4 border border-black/10 bg-white p-8 text-center text-sm text-neutral-500">{t('No one is waiting on this day.')}</p>}
+          {/* One line for each barber. */}
+          {[...new Set(queue.map((item) => item.barber_name))].sort().map((barber) => (
+            <div key={barber}>
+              <h2 className="mt-6 font-serif text-2xl">{barber}</h2>
+              <ol className="mt-3 space-y-3">
+                {queue.filter((item) => item.barber_name === barber).map((item) => (
+                  <li key={item.id} className="flex flex-wrap items-center gap-4 border border-black/10 bg-white p-5">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#171717] font-serif text-xl text-white">{item.queue_number}</span>
+                    <div className="grow">
+                      <p className="font-serif text-xl">{item.customer_name}</p>
+                      <p className="text-sm text-neutral-600">{item.start_time.slice(0, 5)} · {t(item.service_name)}</p>
+                    </div>
+                    <button onClick={() => updateStatus(item.id, 'COMPLETED')} className="bg-black px-5 py-2.5 text-xs font-bold uppercase tracking-widest text-white">{t('Done')}</button>
+                    <button onClick={() => updateStatus(item.id, 'CANCELLED')} className="border border-black/15 px-5 py-2.5 text-xs font-bold uppercase tracking-widest">{t('Cancel')}</button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
         </div>
       )}
 
@@ -183,6 +190,7 @@ export default function AdminDashboard() {
                   <th className="p-4">{t('No.')}</th>
                   <th className="p-4">{t('Customer')}</th>
                   <th className="p-4">{t('Phone')}</th>
+                  <th className="p-4">{t('Barber')}</th>
                   <th className="p-4">{t('Service')}</th>
                   <th className="p-4">{t('Date')}</th>
                   <th className="p-4">{t('Time')}</th>
@@ -203,6 +211,7 @@ export default function AdminDashboard() {
                       {item.status === 'APPROVED' && <button onClick={() => updateStatus(item.id, 'COMPLETED')} className="mt-2 block whitespace-nowrap bg-black px-4 py-2 text-xs font-bold uppercase tracking-widest text-white hover:bg-green-800">{t('Mark completed')}</button>}
                     </td>
                     <td className="p-4">{item.customer_phone}</td>
+                    <td className="p-4">{item.barber_name}</td>
                     <td className="p-4">{t(item.service_name)}</td>
                     <td className="p-4">{item.appointment_date?.slice(0, 10)}</td>
                     <td className="p-4">{item.start_time?.slice(0, 5)}</td>
@@ -228,6 +237,7 @@ export default function AdminDashboard() {
                 <dl className="mt-5 space-y-4 text-sm">
                   <div><dt className="text-neutral-500">{t('No.')}</dt><dd className="mt-1 font-serif text-3xl">{selectedAppointment.queue_number ?? '—'}</dd></div>
                   <div><dt className="text-neutral-500">{t('Phone')}</dt><dd className="mt-1 font-bold"><a href={`tel:${selectedAppointment.customer_phone}`} className="underline">{selectedAppointment.customer_phone}</a></dd></div>
+                  <div><dt className="text-neutral-500">{t('Barber')}</dt><dd className="mt-1 font-bold">{selectedAppointment.barber_name}</dd></div>
                   <div><dt className="text-neutral-500">{t('Service')}</dt><dd className="mt-1 font-bold">{t(selectedAppointment.service_name)}</dd></div>
                   <div><dt className="text-neutral-500">{t('Date')}</dt><dd className="mt-1 font-bold">{selectedAppointment.appointment_date?.slice(0, 10)}</dd></div>
                   <div><dt className="text-neutral-500">{t('Time')}</dt><dd className="mt-1 font-bold">{selectedAppointment.start_time?.slice(0, 5)}–{selectedAppointment.end_time?.slice(0, 5)}</dd></div>
@@ -244,6 +254,7 @@ export default function AdminDashboard() {
 
       {tab === 'appointments' && <ResetHistory onDone={() => { setSelectedAppointment(null); load() }} />}
 
+      {tab === 'barbers' && <Barbers />}
       {tab === 'services' && <Services />}
       {tab === 'availability' && <Availability />}
     </section>

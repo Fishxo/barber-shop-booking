@@ -3,8 +3,8 @@ const appointmentService = require('../services/appointmentService');
 
 async function getAvailability(request, response, next) {
   try {
-    const { serviceId, date } = request.query;
-    const slots = await appointmentService.getAvailability(serviceId, date);
+    const { serviceId, date, barberId } = request.query;
+    const slots = await appointmentService.getAvailability(serviceId, date, barberId);
     response.json({ date, serviceId, availableSlots: slots });
   } catch (error) {
     next(error);

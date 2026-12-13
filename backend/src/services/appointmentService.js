@@ -1,6 +1,7 @@
 const appointmentModel = require('../models/appointmentModel');
 const serviceModel = require('../models/serviceModel');
 const businessHoursModel = require('../models/businessHoursModel');
+const barberModel = require('../models/barberModel');
 const { generateBookingReference } = require('../utils/generateBookingReference');
 const { PHONE_PATTERN, PHONE_MESSAGE } = require('../utils/phone');
 
@@ -31,8 +32,16 @@ function reject(statusCode, message) {
   return error;
 }
 
+// With no choice given, the first barber takes it.
+async function findBarber(barberId) {
+  const barbers = await barberModel.findActiveBarbers();
+  const barber = barberId ? barbers.find((item) => item.id === barberId) : barbers[0];
+  if (!barber) throw reject(404, 'That barber is not available');
+  return barber;
+}
+
 // Customers may type any time, so check it against the rules rather than the suggested list.
-async function checkTime(service, date, startTime) {
+async function checkTime(service, barber, date, startTime) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(new Date(`${date}T00:00:00Z`).getTime())) {
     throw reject(400, 'Invalid appointment date');
   }
@@ -48,14 +57,14 @@ async function checkTime(service, date, startTime) {
   }
   if (new Date(`${date}T${toTime(start)}`) <= new Date()) throw reject(400, 'That time has already passed');
 
-  const blocking = await appointmentModel.findBlockingAppointments(date);
+  const blocking = await appointmentModel.findBlockingAppointments(date, barber.id);
   if (blocking.some((item) => overlap(start, end, toMinutes(item.start_time), toMinutes(item.end_time)))) {
     throw reject(409, 'The selected time is unavailable');
   }
   return { start_time: toTime(start), end_time: toTime(end) };
 }
 
-async function getAvailability(serviceId, date) {
+async function getAvailability(serviceId, date, barberId) {
   if (!serviceId || !date) {
     const error = new Error('serviceId and date are required');
     error.statusCode = 400;
@@ -83,7 +92,8 @@ async function getAvailability(serviceId, date) {
   const duration = Number(service.duration_minutes);
   const opening = toMinutes(hours.opening_time.slice(0, 5));
   const closing = toMinutes(hours.closing_time.slice(0, 5));
-  const blocking = await appointmentModel.findBlockingAppointments(date);
+  const barber = await findBarber(barberId);
+  const blocking = await appointmentModel.findBlockingAppointments(date, barber.id);
   const available = [];
 
   for (let start = opening; start + duration <= closing; start += 30) {
@@ -108,7 +118,7 @@ async function getAvailability(serviceId, date) {
 }
 
 async function createBooking(body) {
-  const { serviceId, appointmentDate, startTime, customerName, customerPhone } = body || {};
+  const { serviceId, barberId, appointmentDate, startTime, customerName, customerPhone } = body || {};
 
   if (!serviceId || !appointmentDate || !startTime || !customerName?.trim() || !customerPhone?.trim()) {
     const error = new Error('serviceId, appointmentDate, startTime, customerName, and customerPhone are required');
@@ -129,12 +139,14 @@ async function createBooking(body) {
     throw error;
   }
 
-  const slot = await checkTime(service, String(appointmentDate), String(startTime));
+  const barber = await findBarber(barberId);
+  const slot = await checkTime(service, barber, String(appointmentDate), String(startTime));
 
   const appointment = await appointmentModel.createAppointment({
     customer_name: customerName,
     customer_phone: customerPhone,
     service_id: serviceId,
+    barber_id: barber.id,
     appointment_date: appointmentDate,
     start_time: slot.start_time,
     end_time: slot.end_time,

@@ -7,7 +7,7 @@ Read this before you change anything. It describes the code as it is now.
 
 ## 1. What the app does
 
-A booking website for a one-barber shop called **Sol Barbershop**.
+A booking website for a barber shop called **Sol Barbershop**.
 
 - A **customer** picks a service, date and time, gives a name and phone number, and sends a request. No account is needed.
 - The **barber** (the admin) approves or rejects it.
@@ -104,6 +104,7 @@ Admin tabs: **Requests** (approve or reject, one or many), **Queue** (today's li
 |---|---|
 | `admins` | Name, username, password hash |
 | `services` | Name, description, price, length in minutes, `is_active` |
+| `barbers` | Name and `is_active`; at least one stays shown |
 | `appointments` | Customer name and phone, service, date, start and end time, status, reference |
 | `business_hours` | Weekly hours, one row per weekday (0 = Sunday) |
 | `date_overrides` | Hours or closure for one specific date |
@@ -113,10 +114,10 @@ The server does **not** enforce this order. The admin can set any status from an
 
 ## 7. Rules you must not break
 
-1. **One barber.** Two `PENDING` or `APPROVED` bookings can never overlap, even for different services.
+1. **One customer per barber at a time.** Two `PENDING` or `APPROVED` bookings of the same barber can never overlap.
    This is checked in `appointmentModel.js` **and** by a database trigger. Change both together.
 2. **The queue is first come, first served.** The number is ordered by `created_at` (when the request was made),
-   **not** by the chosen time. It restarts each day. It is calculated, never stored (`QUEUE_NUMBER` in `appointmentModel.js`).
+   **not** by the chosen time. Each barber has their own line, and it restarts each day. It is calculated, never stored (`QUEUE_NUMBER` in `appointmentModel.js`).
 3. `PENDING`, `APPROVED` and `COMPLETED` bookings have a number. Rejected and cancelled ones do not, so later numbers move up.
 4. **"People before you"** counts only `APPROVED` bookings that asked earlier on the same day.
 5. **A date override wins** over the weekly hours.

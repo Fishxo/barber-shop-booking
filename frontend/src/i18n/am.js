@@ -1,5 +1,18 @@
 // Amharic text, keyed by the English text it replaces.
 export default {
+  'barbers': 'ፀጉር ቆራጮች',
+  'Barber': 'ፀጉር ቆራጭ',
+  'Choose a barber first': 'መጀመሪያ ፀጉር ቆራጭ ይምረጡ',
+  'Choose a barber to continue.': 'ለመቀጠል ፀጉር ቆራጭ ይምረጡ።',
+  'Unable to load the barbers': 'ፀጉር ቆራጮችን መጫን አልተቻለም',
+  'Rename barber': 'የፀጉር ቆራጭ ስም ቀይር',
+  'Add a barber': 'ፀጉር ቆራጭ ጨምር',
+  'Add barber': 'ጨምር',
+  'Unable to save the barber': 'ማስቀመጥ አልተቻለም',
+  'That barber is not available': 'ያ ፀጉር ቆራጭ አይገኝም',
+  "Enter the barber's name": 'የፀጉር ቆራጩን ስም ያስገቡ',
+  'A barber with this name already exists': 'በዚህ ስም ፀጉር ቆራጭ አለ',
+  'At least one barber must stay shown': 'ቢያንስ አንድ ፀጉር ቆራጭ መታየት አለበት',
   'Open your browser menu (⋮), then tap "Install app" or "Add to Home screen". If you opened this link inside another app, open it in Chrome first.': 'የአሳሽዎን ምናሌ (⋮) ይክፈቱ፣ ከዚያ "Install app" ወይም "Add to Home screen" ይንኩ። ሊንኩን በሌላ መተግበሪያ ውስጥ ከከፈቱት መጀመሪያ በ Chrome ይክፈቱት።',
   'Install app': 'መተግበሪያውን ይጫኑ',
   'On iPhone or iPad: tap the Share button, then "Add to Home Screen".': 'በ iPhone ወይም iPad ላይ፦ የማጋሪያ (Share) ቁልፉን ይንኩ፣ ከዚያ "Add to Home Screen" ይምረጡ።',

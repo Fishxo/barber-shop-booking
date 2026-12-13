@@ -53,6 +53,23 @@ CREATE TABLE IF NOT EXISTS business_hours (
   )
 );
 
+CREATE TABLE IF NOT EXISTS barbers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name VARCHAR(100) NOT NULL UNIQUE,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- A shop always has at least one barber; the admin can rename this one.
+INSERT INTO barbers (name) SELECT 'Barber 1' WHERE NOT EXISTS (SELECT 1 FROM barbers);
+
+ALTER TABLE appointments ADD COLUMN IF NOT EXISTS barber_id UUID REFERENCES barbers(id) ON DELETE RESTRICT;
+-- Bookings made before there were several barbers belong to the first one.
+UPDATE appointments SET barber_id = (SELECT id FROM barbers ORDER BY is_active DESC, created_at, id LIMIT 1)
+WHERE barber_id IS NULL;
+ALTER TABLE appointments ALTER COLUMN barber_id SET NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_appointments_barber ON appointments(barber_id, appointment_date);
 CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments(appointment_date);
 CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status);
 CREATE INDEX IF NOT EXISTS idx_appointments_service ON appointments(service_id);
@@ -64,6 +81,11 @@ CREATE INDEX IF NOT EXISTS idx_appointments_conflicts
 CREATE OR REPLACE FUNCTION prevent_appointment_overlap()
 RETURNS TRIGGER AS $$
 BEGIN
+  -- A booking that names no barber goes to the first one.
+  IF NEW.barber_id IS NULL THEN
+    SELECT id INTO NEW.barber_id FROM barbers ORDER BY is_active DESC, created_at, id LIMIT 1;
+  END IF;
+
   IF NEW.status IN ('PENDING', 'APPROVED') THEN
     PERFORM pg_advisory_xact_lock(hashtextextended(NEW.appointment_date::text, 0));
 
@@ -72,6 +94,7 @@ BEGIN
       FROM appointments existing
       WHERE existing.id IS DISTINCT FROM NEW.id
         AND existing.appointment_date = NEW.appointment_date
+        AND existing.barber_id = NEW.barber_id
         AND existing.status IN ('PENDING', 'APPROVED')
         AND NEW.start_time < existing.end_time
         AND NEW.end_time > existing.start_time
@@ -88,7 +111,7 @@ $$ LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS trg_prevent_appointment_overlap ON appointments;
 CREATE TRIGGER trg_prevent_appointment_overlap
-BEFORE INSERT OR UPDATE OF service_id, appointment_date, start_time, end_time, status
+BEFORE INSERT OR UPDATE OF barber_id, service_id, appointment_date, start_time, end_time, status
 ON appointments
 FOR EACH ROW
 EXECUTE FUNCTION prevent_appointment_overlap();
@@ -112,5 +135,6 @@ ALTER TABLE services ENABLE ROW LEVEL SECURITY;
 ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE business_hours ENABLE ROW LEVEL SECURITY;
 ALTER TABLE date_overrides ENABLE ROW LEVEL SECURITY;
+ALTER TABLE barbers ENABLE ROW LEVEL SECURITY;
 
 ALTER FUNCTION prevent_appointment_overlap() SET search_path = public;

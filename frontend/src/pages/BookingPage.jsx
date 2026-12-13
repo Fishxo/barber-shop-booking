@@ -1,0 +1,83 @@
+import { useLanguage } from '../i18n/LanguageContext'
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import api from '../services/api'
+import PageBanner from '../components/PageBanner'
+import { today } from '../utils/date'
+import cutImage from '../assets/barber-tools.jpg'
+
+const sampleServices = [
+  { id: '1', name: 'Classic Haircut', description: 'A tailored haircut with a clean finish.', price: 25, duration_minutes: 30 },
+  { id: '2', name: 'Beard Trim', description: 'Detailed beard shaping and trimming.', price: 15, duration_minutes: 20 },
+  { id: '3', name: 'Haircut & Beard', description: 'Complete haircut and beard grooming.', price: 35, duration_minutes: 45 },
+]
+
+export default function BookingPage() {
+  const { t } = useLanguage()
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const [services, setServices] = useState(sampleServices)
+  const [serviceId, setServiceId] = useState(params.get('service') || '')
+  const [date, setDate] = useState('')
+  const [slots, setSlots] = useState([])
+  const [startTime, setStartTime] = useState('')
+  const [custom, setCustom] = useState(false)
+  const [customerName, setCustomerName] = useState('')
+  const [customerPhone, setCustomerPhone] = useState(() => localStorage.getItem('customer_phone') || '')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api.get('/services').then(({ data }) => {
+      setServices(data)
+      if (!serviceId && data.length) setServiceId(data[0].id)
+    }).catch(() => {})
+  }, [])
+
+  const selectedService = useMemo(() => services.find((service) => String(service.id) === String(serviceId)), [services, serviceId])
+
+  useEffect(() => {
+    setStartTime('')
+    setCustom(false)
+    setSlots([])
+    setError('')
+    if (!serviceId || !date) return
+    api.get('/appointments/availability', { params: { serviceId, date } })
+      .then(({ data }) => setSlots(data.availableSlots || []))
+      .catch((requestError) => setError(requestError.response?.data?.message || 'Unable to load availability'))
+  }, [serviceId, date])
+
+  const submit = async (event) => {
+    event.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      const { data } = await api.post('/appointments', { serviceId, appointmentDate: date, startTime, customerName, customerPhone })
+      localStorage.setItem('customer_phone', customerPhone.trim())
+      navigate('/confirmation', { state: { appointment: data } })
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || 'Booking could not be submitted')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const minimumDate = today()
+
+  return (
+    <>
+    <PageBanner image={cutImage} eyebrow={t('Reserve your chair')} title={t('Book Appointment')} />
+    <section className="mx-auto max-w-6xl px-5 py-12 lg:px-8">
+      {error && <p className="mt-6 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{t(error)}</p>}
+      <form onSubmit={submit} className="mt-8 grid gap-6 lg:grid-cols-[1.45fr_.55fr]">
+        <div className="space-y-6">
+          <div className="border border-black/10 bg-white p-6"><h2 className="font-serif text-2xl">{t('1. Choose a service')}</h2><div className="mt-5 grid gap-3 md:grid-cols-3">{services.map((service) => <button type="button" key={service.id} onClick={() => setServiceId(service.id)} className={`border p-4 text-left ${String(serviceId) === String(service.id) ? 'border-black bg-[#f1ede4]' : 'border-black/10 hover:border-black/40'}`}><span className="block font-serif text-lg">{t(service.name)}</span><span className="mt-2 block text-sm text-neutral-500">{service.duration_minutes} {t('min')} · ${Number(service.price).toFixed(2)}</span></button>)}</div></div>
+          <div className="border border-black/10 bg-white p-6"><h2 className="font-serif text-2xl">{t('2. Select date & time')}</h2><label className="mt-5 block text-sm font-bold">{t('Date')}<input type="date" min={minimumDate} value={date} onChange={(event) => setDate(event.target.value)} className="mt-2 block w-full border border-black/15 px-4 py-3" required /></label><label className="mt-5 block text-sm font-bold">{t('Time')}<select value={custom ? 'custom' : startTime} onChange={(event) => { const isCustom = event.target.value === 'custom'; setCustom(isCustom); setStartTime(isCustom ? '' : event.target.value) }} disabled={!date} className="mt-2 block w-full border border-black/15 bg-white px-4 py-3 disabled:bg-neutral-100 disabled:text-neutral-400" required><option value="">{t(!date ? 'Choose a date first' : 'Choose a time')}</option>{slots.map((slot) => <option key={slot.start_time} value={slot.start_time}>{slot.start_time.slice(0, 5)}</option>)}<option value="custom">{t('Custom time…')}</option></select></label>{custom && <label className="mt-4 block text-sm font-bold">{t('Your time')}<input type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} className="mt-2 block w-full border border-black/15 px-4 py-3" required /></label>}{date && slots.length === 0 && <p className="mt-3 text-sm text-neutral-500">{t('No suggested times. The shop may be closed or full that day.')}</p>}</div>
+          <div className="border border-black/10 bg-white p-6"><h2 className="font-serif text-2xl">{t('3. Your details')}</h2><div className="mt-5 grid gap-4 md:grid-cols-2"><label className="text-sm font-bold">{t('Full name')}<input value={customerName} onChange={(event) => setCustomerName(event.target.value)} className="mt-2 block w-full border border-black/15 px-4 py-3" required /></label><label className="text-sm font-bold">{t('Phone number')}<input type="tel" inputMode="numeric" maxLength={10} pattern="0[79][0-9]{8}" title={t('Phone number must be 10 digits and start with 09 or 07')} placeholder="09XXXXXXXX" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} className="mt-2 block w-full border border-black/15 px-4 py-3" required /></label></div></div>
+        </div>
+        <aside className="h-fit bg-[#171717] p-6 text-white lg:sticky lg:top-24"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#b59a5b]">{t('Booking summary')}</p><h2 className="mt-4 font-serif text-2xl">{t(selectedService?.name || 'Select a service')}</h2><dl className="mt-6 space-y-4 text-sm"><div className="flex justify-between border-b border-white/10 pb-4"><dt className="text-neutral-400">{t('Date')}</dt><dd>{date || t('Not selected')}</dd></div><div className="flex justify-between border-b border-white/10 pb-4"><dt className="text-neutral-400">{t('Time')}</dt><dd>{startTime ? startTime.slice(0, 5) : t('Not selected')}</dd></div><div className="flex justify-between"><dt className="text-neutral-400">{t('Duration')}</dt><dd>{selectedService?.duration_minutes || 0} {t('min')}</dd></div></dl><div className="mt-6 flex items-end justify-between border-t border-white/20 pt-5"><span className="text-sm text-neutral-400">{t('Total')}</span><strong className="text-2xl">${selectedService ? Number(selectedService.price).toFixed(2) : '0.00'}</strong></div><button type="submit" disabled={loading || !startTime} className="mt-6 w-full bg-[#b59a5b] px-5 py-3 text-sm font-bold uppercase tracking-widest text-black disabled:cursor-not-allowed disabled:opacity-50">{t(loading ? 'Submitting…' : 'Send Request')}</button>{!startTime && <p className="mt-3 text-center text-sm text-[#d1b56d]">{t(date ? 'Choose a time to continue.' : 'Choose a date and a time.')}</p>}</aside>
+      </form>
+    </section>
+    </>
+  )
+}

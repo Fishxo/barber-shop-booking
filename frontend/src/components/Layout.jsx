@@ -2,6 +2,7 @@ import { useLanguage } from '../i18n/LanguageContext'
 import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import OpeningHours from './OpeningHours'
+import InstallApp from './InstallApp'
 
 export default function Layout() {
   const { t } = useLanguage()
@@ -30,13 +31,14 @@ export default function Layout() {
             <NavLink to="/" end className={linkClass}>{t('Home')}</NavLink>
             <NavLink to="/services" className={linkClass}>{t('Services')}</NavLink>
             <NavLink to="/my-appointments" className={linkClass}>{t('My appointments')}</NavLink>
+            <InstallApp />
           </nav>
         )}
       </header>
       <main><Outlet /></main>
       <footer className="mt-20 border-t border-white/10 bg-[#111] text-white">
         <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 md:grid-cols-3 lg:px-8">
-          <div><p className="font-serif text-xl font-bold tracking-[0.15em]">SOL BARBERSHOP</p><p className="mt-4 max-w-xs text-sm leading-6 text-neutral-400">{t('Precision cuts, thoughtful grooming, and a professional experience.')}</p></div>
+          <div><p className="font-serif text-xl font-bold tracking-[0.15em]">SOL BARBERSHOP</p><p className="mt-4 max-w-xs text-sm leading-6 text-neutral-400">{t('Precision cuts, thoughtful grooming, and a professional experience.')}</p><InstallApp className="mt-4" /></div>
           <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#b59a5b]">{t('Visit')}</p><p className="mt-4 text-sm leading-6 text-neutral-300">{t('18 Barber Street')}<br /><OpeningHours /></p></div>
           <div><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#b59a5b]">{t('Contact')}</p><p className="mt-4 text-sm leading-6 text-neutral-300">(555) 240-0180<br />appointments@solbarbershop.example</p><Link to="/admin/login" className="mt-4 inline-block text-sm text-neutral-500 underline hover:text-white">{t('Barber login')}</Link></div>
         </div>

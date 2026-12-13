@@ -1,5 +1,7 @@
 // Amharic text, keyed by the English text it replaces.
 export default {
+  'Install app': 'መተግበሪያውን ይጫኑ',
+  'On iPhone or iPad: tap the Share button, then "Add to Home Screen".': 'በ iPhone ወይም iPad ላይ፦ የማጋሪያ (Share) ቁልፉን ይንኩ፣ ከዚያ "Add to Home Screen" ይምረጡ።',
   'Mark completed': 'ተጠናቋል',
   'Mark selected completed ({n})': 'የተመረጡት ተጠናቀዋል ({n})',
   'Select all approved': 'የጸደቁትን ሁሉ ምረጥ',

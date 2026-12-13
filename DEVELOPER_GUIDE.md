@@ -173,7 +173,8 @@ If you forget, it simply shows in English. If you change an English sentence, ch
   Put the text classes on a `<span>` inside it.
 - **Unused code:** the `/admin` routes inside `appointmentRoutes.js` and `serviceRoutes.js`,
   `validationMiddleware.js`, and the template styles in `App.css`. Use the `admin*Routes.js` files.
-- **`APP_TIMEZONE` does nothing.** The server uses the computer's own timezone. Set it correctly when you deploy.
+- **The server's timezone is the shop's timezone.** It is `Africa/Addis_Ababa` unless the `TZ` variable says otherwise.
+- **Every new table needs `ENABLE ROW LEVEL SECURITY`** in the migration, or Supabase exposes it to the internet. See `DEPLOY_SUPABASE.md`.
 - **Price is not saved on a booking,** so changing a price also changes what old bookings show.
 - **The dashboard reloads appointments every 15 seconds,** and so does the customer's appointment page.
 

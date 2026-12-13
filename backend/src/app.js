@@ -1,5 +1,8 @@
 require('dotenv').config();
 
+// Opening hours are in shop time, but hosted servers usually run on UTC.
+process.env.TZ = process.env.TZ || 'Africa/Addis_Ababa';
+
 const express = require('express');
 const cors = require('cors');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');

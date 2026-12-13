@@ -3,7 +3,17 @@ require('dotenv').config();
 const bcrypt = require('bcrypt');
 const pool = require('./config/database');
 
+// The development password is public, so a hosted database must be given its own.
+const adminPassword = process.env.ADMIN_PASSWORD || (pool.isLocalDatabase ? 'Admin123!' : '');
+
 async function seed() {
+  if (!pool.isLocalDatabase && (adminPassword.length < 12 || adminPassword === 'Admin123!')) {
+    console.error('Database seed failed: set ADMIN_PASSWORD to a new password of at least 12 characters.');
+    process.exitCode = 1;
+    await pool.end();
+    return;
+  }
+
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -30,7 +40,7 @@ async function seed() {
       ON CONFLICT (name) DO NOTHING
     `);
 
-    const passwordHash = await bcrypt.hash('Admin123!', 12);
+    const passwordHash = await bcrypt.hash(adminPassword, 12);
     await client.query(`
       INSERT INTO admins (name, username, password_hash)
       VALUES ('Shop Administrator', 'admin', $1)

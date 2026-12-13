@@ -104,3 +104,13 @@ CREATE TABLE IF NOT EXISTS date_overrides (
     OR (opening_time IS NOT NULL AND closing_time IS NOT NULL AND opening_time < closing_time)
   )
 );
+
+-- Supabase offers every table in the public schema through its web API. Row level security
+-- with no policies closes that door. The backend connects as the table owner, so it is unaffected.
+ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE services ENABLE ROW LEVEL SECURITY;
+ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE business_hours ENABLE ROW LEVEL SECURITY;
+ALTER TABLE date_overrides ENABLE ROW LEVEL SECURITY;
+
+ALTER FUNCTION prevent_appointment_overlap() SET search_path = public;
